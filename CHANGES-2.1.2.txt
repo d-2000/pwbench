@@ -1,0 +1,8 @@
+pwbench 2.1.2 - OpenWrt BusyBox history visibility fix
+
+1. FIX: LuCI history listing no longer depends on the GNU `stat -c` applet.
+   On OpenWrt builds where nixio.fs.stat() omits st_mode, secure_directory()
+   now reads numeric owner and permission bits from BusyBox-compatible `ls -ldn`.
+   Root ownership is still required; strict runtime directories must remain exactly
+   0700, and non-strict result directories must not be group- or world-writable.
+2. Existing result files, cache, settings, profiles and schedules are unchanged.

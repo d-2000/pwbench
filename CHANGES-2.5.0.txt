@@ -1,0 +1,40 @@
+pwbench 2.5.0 - 5 providers, honest traffic estimate, temp override, real line speed
+======================================================================================
+
+Decision recap (locked spec):
+- contaminated=1 is LABEL ONLY (lower bound, confidence medium, still drives
+  admission). No forced repeat, no forced discard. Default retries=0.
+- Without a verified baseline, WAN admission stays open; CPU/RAM/worker limits apply.
+- Path stays tri-state: verified / unverified / failed.
+
+New / changed
+-------------
+1. Five baseline providers (wan.conf, editable in LuCI with Persian hints):
+   cloudflare (down+up+ping, default), hetzner / ovh / cachefly (down+ping only,
+   no public upload endpoint -> upload stays unknown, never guessed), custom
+   (your own server, {BYTES} in download URL; ONLY custom needs a direct entry).
+   Never add speed.cloudflare.com to direct/ir: many nodes use Cloudflare infra
+   and would break. Baseline is bound to the WAN device (--interface), not to lists.
+2. Honest scheduler estimate: the fixed 400 MB constant is gone. The estimate and
+   the consent signature (now v2) are computed from the real wan.conf
+   (provider/duration/streams/max_mb/retries/ping/max_total + custom URLs).
+   Changing the provider expires the old scheduled-run acknowledgment.
+3. 35 s total budget for one baseline attempt (ping budget 8 s, 3 s per sample).
+   Exceeding it records capped=1, timeout=1: usable, not failed.
+4. Permanent wan_known_mbps removed from config/UI (migrated away on install).
+   Replacement: 5-minute temp override button with countdown (source user-temp).
+   The engine still honors a leftover value as compat fallback (source user).
+5. Line speed for scoring: verified baseline first (even if contaminated: lower
+   bound), then temp override, then legacy wan_known, then target hint. The
+   effective dref is exported to workers, so node scores scale with the real line.
+6. UI: provider picker with short Persian explanation per provider, live traffic
+   estimate, temp-override card, and "distance to WAN cap" next to every node
+   speed (main table + detail box). Contaminated/capped/timeout are shown as
+   plain-language flags.
+7. Path proof fallback: if the Cloudflare trace host is filtered, api.ipify.org
+   and ifconfig.me are tried before giving up (exit_ip_unknown -> unverified).
+
+Not changed: scoring formula weights, worker, scheduler logic, admission shares
+(90% of free capacity, 5-minute wait cap), result format, rollback.
+Not tested on a router or against real providers; mock curl/nft/sysfs + local
+checks only. Test on the home router first, with the schedule off.

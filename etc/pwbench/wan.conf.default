@@ -1,0 +1,35 @@
+# pwbench WAN baseline settings (read by wan.sh; web UI may update via validated API).
+# provider = cloudflare | hetzner | ovh | cachefly | librespeed | custom
+#   cloudflare : speed.cloudflare.com - down+up+ping, variable size, best default.
+#                No direct/ir list needed: test is bound to WAN device (--interface).
+#   hetzner    : speed.hetzner.de (100MB.bin) - down+ping only, no upload endpoint.
+#   ovh        : proof.ovh.net (10Gb.dat, cut by --max-time) - down+ping only.
+#   cachefly   : cachefly.cachefly.net (100mb.test) - down+ping only.
+#   librespeed : a self-hosted LibreSpeed-compatible backend. Set full endpoint URLs below.
+#                Download URL may use {MB} (garbage.php?ckSize={MB}) or {BYTES}.
+#                Iranian/local servers can be used if they expose compatible backend endpoints.
+#   custom     : any compatible HTTP(S) endpoint; {BYTES} in download URL is replaced.
+# Ookla/nPerf/TestSpeed.ir browser-only frontends are not assumed to expose curl-compatible
+# endpoints; do not treat their web pages as a valid direct WAN baseline.
+# NOTE: never add speed.cloudflare.com to direct/ir - many nodes use Cloudflare infra
+# and would break. Baseline never goes through a node (bound to WAN device).
+provider=cloudflare
+# Seconds per direction (5-15). Download and upload are each measured this long.
+duration_s=10
+# Compatibility key only. Automatic retry is disabled by design: contamination is label-only.
+retries=0
+# Parallel connections (1-4) and byte cap per connection (MB, 10-200).
+# cloudflare refuses 100 MB or more per request, so it is clamped to 99 MB there.
+streams=4
+max_mb_per_stream=99
+# Hard total budget for DNS, route proof, probe, ping, download and upload (20-35 s). Default 30.
+max_total_s=30
+# Custom endpoint URLs are user-supplied; {BYTES} in download URL is replaced. Ping URL is required.
+custom_down_url=
+custom_up_url=
+custom_ping_url=
+# LibreSpeed Ping/Health URL is required and should return a small, fast response.
+librespeed_down_url=
+librespeed_up_url=
+librespeed_ping_url=
+ping_count=5

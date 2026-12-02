@@ -1,0 +1,13 @@
+pwbench 1.7.1 - fixes on top of 1.7.0
+
+1. CRITICAL: the LuCI controller did not compile (Lua syntax error at line 248:
+   source = { local = true, ... } - "local" is a reserved word and must be written ["local"]).
+   With 1.7.0 the whole Node Speed Test page would fail to load. Fixed.
+2. tests/run.sh: new "controller Lua syntax" gate (set LUAC=luac5.1 or luac). The old checks only
+   covered shell and JavaScript, so this error was invisible to the test suite.
+3. tests/run.sh: the "install stops the running engine" check now treats a zombie (defunct) process
+   as stopped. In containers/CI where PID 1 does not reap children, "kill -0" reported the already
+   stopped engine as alive and failed the test although the installer behaved correctly.
+4. Light theme: 12 pale dark-theme text colours (green/amber/red tags, headings, live list, saved
+   marker) and 5 inline JavaScript colours now have readable overrides (WCAG contrast >= 4.5:1
+   against the light surfaces); dark theme is unchanged.

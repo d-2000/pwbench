@@ -1,0 +1,30 @@
+pwbench 2.3.1 - reliability and privacy hardening
+
+1. SUBSCRIPTION CONCURRENCY
+   - Acquire the shared lifecycle lock before touching the shared subscription state.
+   - A request that loses the lock race exits without overwriting subupdate.state.
+   - Controller reports the active operation instead of waiting for a request ID that
+     intentionally is not written to the shared state.
+
+2. MANDATORY BACKUP
+   - PassWall2 config backup is required before subscribe.lua can run.
+   - Backup is written to a temporary file, chmod 600, compared byte-for-byte, and
+     atomically renamed into place.
+   - Missing/unreadable config, backup directory errors, copy/verification errors,
+     or insecure backup permissions fail closed.
+
+3. RESTART / TIMEOUT SAFETY
+   - PassWall2 restart settling is checked after successful, failed, and timed-out
+     subscribe.lua execution.
+   - The configured settle interval is an alert threshold. If a restart is still
+     detected, pwbench keeps the lifecycle lock until that restart process exits.
+
+4. DIAGNOSTIC PRIVACY
+   - Diagnostic report redaction now masks IPv6 literals as well as public IPv4.
+
+5. REGRESSION TESTS
+   - Added tests for state preservation during lock contention, mandatory backup,
+     exact backup content and mode 600, restart after updater failure, extended
+     settle waiting, and IPv6 redaction.
+
+Scope: benchmark engine, worker, scoring, scheduling, and result format unchanged.

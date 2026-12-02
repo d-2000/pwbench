@@ -1,0 +1,8 @@
+pwbench 2.3.5
+
+- Removed the fixed 50-node full-stage and 100-node mid-stage ceilings.
+- Stage counts are limited by the number of valid nodes available in the run.
+- Removed the fixed 40-node manual-selection ceiling.
+- Removed the fixed 2 GB aggregate traffic rejection from manual and scheduled runs; manual runs still require explicit UI confirmation, while scheduled runs retain the saved schedule-warning acknowledgment and audit the estimate.
+- Kept per-node transfer limits, router resource admission, WAN-aware admission, and concurrency controls unchanged.
+- Updated manual and scheduled traffic estimates to use the current available node count and improved large-selection chip rendering.

@@ -1,0 +1,23 @@
+pwbench 2.3.11 - WAN honesty release (no new features)
+
+Based on 2.3.10. Scope is deliberately small: only confirmed WAN-capacity defects.
+
+1. Removed the artificial 10 Mbps capacity floor.
+   WAN cap = estimate x (1 - headroom). A floor invented a capacity that was never measured.
+2. Stopped the capacity drift loop.
+   The 1 MB interface-bound probe measures TCP slow start, not line capacity, and it was blended
+   (25%) into a median of previous estimates, which were then reused as "high confidence".
+   On a 200+ Mbps line this drifted to ~8 Mbps (seen: estimate 8.09, cap 10).
+   Capacity now comes only from wan_known_mbps (user) or wan_target_mbps (configured target).
+   Previous estimates are never read back. The probe still runs when wan_aware=1, but only to
+   prove that the WAN interface is reachable without a proxy.
+3. Honest observer name.
+   New runs record wan_observer=bound-interface (not "direct-bound-interface"): binding curl to the
+   WAN device does not prove the exit path is direct. Old runs stay readable; the controller
+   accepts both values and the run details explain the difference.
+4. low_confidence validity penalty (-10) now applies only when wan_aware=1, i.e. only when the
+   unmeasured capacity actually gates admission. Runs with wan_aware=0 are scored as before.
+
+Unchanged: scoring formula, worker, transfer metrics, scheduler, admission logic, settings
+transactions, result format and install/rollback. No metadata keys were added.
+No router changes, benchmark runs or subscription updates happen during installation.

@@ -1,0 +1,31 @@
+pwbench 2.2.0 - manual PassWall2 subscription update
+
+1. NEW HELPER  /etc/pwbench/subupdate.sh
+   Runs PassWall2's own `subscribe.lua start <ids> manual` while holding the pwbench
+   lifecycle lock (the same lock used by benchmarks and node activation), so an update
+   can never overlap a test or an activation. The lock descriptor is closed for the
+   child so PassWall2 daemons can never inherit it. Waits for PassWall2's asynchronous
+   restart to settle before releasing the lock. Keeps 3 rolling config copies
+   (mode 600), a state file, a log and a bounded history.
+
+2. CONTROLLER
+   New routes: subs (list, node counts, last update, state, log tail) and sub_update
+   (POST, token-protected). Subscription URLs are only checked for presence and are
+   never sent to the browser. Requests are refused while a test, an activation or
+   another update is running.
+
+3. UI
+   Subscriptions tab: new management card with per-subscription and update-all buttons,
+   confirmation before updating, live status polling and a short log tail.
+
+4. INSTALL / ROLLBACK
+   subupdate.sh is installed, backed up, rolled back and removed like the other helpers.
+   Rollback accepts manifests with up to 24 entries; older manifests still work.
+
+5. TESTS
+   12 new tests (70 total): id validation, update-all targeting, lock busy, failure,
+   timeout, restart settle, lock descriptor not inherited, no URL exposure.
+
+6. SCOPE
+   No change to the benchmark engine, worker, scoring, scheduling, result storage or
+   configuration defaults.

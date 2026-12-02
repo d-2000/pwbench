@@ -1,0 +1,7 @@
+pwbench 2.3.2 — UI correctness fixes
+
+- Dashboard refresh now reloads router status, the selected/latest result set, and run history in sequence.
+- Refresh displays success/error feedback, prevents duplicate clicks while running, and restores the button on completion.
+- The Sites tab displays the original PassWall2 node remark as the primary label and the short node ID as secondary text.
+- Site-card letter marks are larger and more legible (30px box, 14px type).
+- No changes to benchmark engine, worker scheduling, scoring, result formats, configuration schema, or subscription-update logic.

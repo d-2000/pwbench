@@ -1,0 +1,5 @@
+pwbench 2.3.4
+
+- Refined site glyphs: fixed-size flex centering, Arial/Helvetica bold font, 23px desktop glyphs and 22px compact glyphs.
+- Preserved red glyph color and existing card layout.
+- No changes to benchmark engine, scoring, results format, configuration, or subscription update logic.

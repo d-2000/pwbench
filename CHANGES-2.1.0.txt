@@ -1,0 +1,98 @@
+pwbench 2.1.0
+
+1. Confirmed 2.0 fixes
+   - Worker cleanup is a completion gate: a remaining proxy process or listener
+     is fatal and no partial result is published.
+   - Worker exits without a terminal row are detected through zombie-aware
+     process checks instead of being treated as live work indefinitely.
+   - Fatal worker/scheduler errors are reported on stderr as well as in state.
+   - Engine and exit-IP cleanup use bounded TERM/KILL escalation.
+   - Runner process matching no longer targets unrelated commands that merely
+     mention the worker path as part of a longer argument.
+   - Proxy cleanup matches the exact executable, run command and config path,
+     rather than accepting unrelated config filenames with the same prefix.
+   - Direct selected-node runs estimate WAN before the first speed stage.
+   - Normal-mode metadata records mid/full row counts with portable awk syntax.
+   - Known WAN capacity takes precedence and suppresses the light WAN probe.
+   - Live CPU, CPU-frequency and temperature snapshots reset when their sources
+     disappear; the historical maximum temperature is retained separately.
+   - Low-confidence prior WAN estimates are excluded from history reuse.
+   - Controller reads are bounded to regular non-symlink files, and secured
+     directories reject world-writable permissions.
+   - Corrected a Lua 5.1 conditional-structure syntax defect in secure_temp().
+
+2. Coordinated concurrent node scheduler
+   - Tests 1-4 nodes concurrently, independently of streams per node.
+   - Fills all currently permitted worker slots before the next scheduler tick.
+   - Reserves each loopback port in slot state before proxy startup, preventing
+     concurrent admissions from selecting the same not-yet-listening port.
+   - Detects IPv4 wildcard and IPv6 listeners and verifies the listener belongs
+     to the worker's exact proxy configuration before using the SOCKS endpoint.
+   - Supports per-node stream overrides and a fair aggregate stream budget.
+   - Uses isolated workers, unique loopback SOCKS ports and per-slot state.
+   - Reaps workers only after successful proxy cleanup and a terminal TSV row.
+   - Supports adaptive concurrency (starts at two workers and adjusts from
+     CPU, RAM and load) or a manual 1-4 worker limit.
+   - Reduces concurrency or skips heavy admission under CPU/RAM/load pressure.
+
+3. Bandwidth awareness
+   - Estimates WAN from a user-known rate, up to five trustworthy prior runs,
+     one direct interface-bound 1 MiB probe, or the configured low-confidence target.
+   - The direct probe disables curl environment proxies and never falls back to
+     a selected node SOCKS endpoint when the WAN interface cannot be identified.
+   - Tracks active download and upload rates separately and supports both,
+     download-only, or upload-only admission thresholds.
+   - Defers admission of new workers when active WAN usage reaches its operating
+     cap; already-running transfers are never killed or paused by this gate.
+   - Records WAN source, confidence, selected interface, cap, peak, admission
+     wait count and aggregate admission-wait time.
+
+4. Router resources, timing and result validity
+   - Samples CPU from /proc/stat deltas, RAM from /proc/meminfo, temperature
+     from thermal zones/hwmon and CPU frequency from sysfs when available.
+   - Unsupported sensors are reported as unsupported, never fabricated zeroes.
+   - Records probe, WAN-estimation, mid, full and publication timings.
+   - Retains the launched stream peak when fast transfers finish before the
+     first progress sample, and waits for transfer directories to appear before
+     deciding that all streams have finished.
+   - Adds validity_score, validity_class, validity_flags and validity_scope.
+   - Classes are valid, usable_with_caveats, impaired and inconclusive.
+   - Flags cover WAN disruption, router pressure, node failures, insufficient
+     speed data and low-confidence WAN estimates.
+   - Simultaneous failure of at least 75% of tested nodes (minimum two) is
+     flagged as possible WAN/shared-path impairment rather than node-only loss.
+   - Legacy wan_paused_ms and wan_pause_events fields remain in the schema for
+     compatibility; the admission-gate implementation normally leaves them zero.
+
+5. Warnings, settings and reporting
+   - Every manual run displays the bandwidth-impact warning before starting.
+   - The scheduled-run warning is persistent in Settings and requires explicit
+     acknowledgment before automatic execution can be enabled.
+   - Scheduling remains disabled by default and can be disabled at any time.
+   - Live panels show actual concurrency, effective streams, WAN cap/activity,
+     admission waiting and supported router resources.
+   - The final report explains validity caveats, resources and stage timings.
+
+6. Results, import and lifecycle compatibility
+   - New runs use result_schema=2 and a 34-column TSV schema.
+   - Legacy 25/27-column TSV imports and schema-1 metadata migration remain
+     supported without inventing new sensor, concurrency or validity values.
+   - CSV export retains legacy pause columns alongside stream, elapsed and
+     validity fields for backward compatibility.
+   - Installer, rollback and uninstall manage worker.sh and new runtime files.
+   - Installed files remain root-owned and /proc process reads tolerate exits.
+   - First-install rollback preserves later results and unrelated user files.
+   - Archive import rejects traversal, symlinks, duplicates and excessive
+     expanded sizes; CSV formula-like text is neutralized.
+
+7. Documentation and validation
+   - Updated the Persian quick, backup/restore and troubleshooting guides.
+   - Added automated coverage for adaptive/manual concurrency, fair stream caps,
+     WAN admission control, direct interface-bound WAN measurement, wildcard
+     port collisions, resources, fatal cleanup, worker exit detection,
+     scheduler warnings, lifecycle safety and legacy installation paths.
+   - Inline JavaScript and Lua 5.1 syntax are checked separately.
+
+Existing safeguards retained: lifecycle locking, process identity checks, staged
+result publication, bounded import validation, PassWall activation rollback,
+result retention and preservation of user settings/results on upgrade.

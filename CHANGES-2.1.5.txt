@@ -1,0 +1,9 @@
+pwbench 2.1.5
+=============
+
+- Fixed lifecycle-lock validation when the lock path contains a symlinked
+  parent directory, as on OpenWrt where /var/lock resolves to /tmp/lock.
+- The engine now canonicalizes both the inherited FD7 target and configured
+  lifecycle-lock path before comparing them. The inherited descriptor and
+  flock protection remain mandatory; no lock validation was bypassed.
+- Preserves the 2.1.4 WAN argument-formatting fix and all prior behavior.

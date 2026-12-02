@@ -1,0 +1,50 @@
+pwbench 2.4.0 — WAN Baseline, path proof, observer, separate caps
+==================================================================
+
+Why: on 2.3.10/2.3.11 the WAN "capacity" was a guess (225 target, 1 MB probe) and the
+admission gate used one shared cap, integer-truncated. 2.4.0 measures instead of guessing,
+proves the path is direct, and only then lets the measurement drive admission.
+
+New / changed
+-------------
+1. etc/pwbench/wan.sh (new library, sourced by engine.sh)
+   - Time-based Baseline: 4 parallel connections, 10 s download, 10 s upload, 5 pings (TCP connect, median).
+     Provider: cloudflare (default) or custom (your own URLs). Settings live in /etc/pwbench/wan.conf
+     (the web UI never rewrites that file). Runs after the Quick stage in normal/full modes, even when wan_aware=0.
+   - Never goes through a node: curl --interface <WAN device> --noproxy '*'.
+   - Path proof (wan_path = verified | unverified | failed): WAN device found, route device matches,
+     no output-hook rule (PassWall2 "proxy the router itself") can divert router traffic, exit IP is known and
+     is NOT the exit IP of any tested node. Merely using --interface is never treated as proof.
+   - Contamination: the WAN device byte counters are compared with the bytes the test itself moved. If other
+     traffic is significant the result is labelled contaminated and repeated (wan.conf retries, default 1).
+     Never discarded, never forced.
+   - Capped: when every stream finished before the time limit the result is a lower bound.
+   - Per-direction results; a failed direction stays unknown (never guessed from the other).
+2. Admission (engine.sh)
+   - Separate wan_down_cap_mbps / wan_up_cap_mbps = Baseline x (1 - headroom). No 10 Mbps floor, no integer truncation.
+   - pwbench may use 90% of what is free after other traffic (observer).
+   - Baseline not verified -> only an explicit wan_known_mbps > 0 is used (source=user, labelled). Otherwise the gate
+     stays open and the UI says "capacity unknown"; CPU/RAM/worker limits still apply.
+   - A wait is limited to 5 minutes (counted in wan_admission_timeouts); wait time is real elapsed time.
+   - wan_target_mbps is only a hint for suggestions; it never becomes a capacity.
+3. Observer: /sys/class/net/<dev>/statistics rx/tx -> total, pwbench, other. Observer-only, stops nothing.
+4. History: /etc/pwbench/wan-history.tsv (90 days, max 2000 rows), independent of benchmark results.
+5. Node fingerprint: /etc/pwbench/node-fp.tsv (hash of type|protocol|address|port|transport|uuid-or-username;
+   no passwords) so history can follow a node across subscription updates. (UI use planned for 2.4.x)
+6. config schema: /etc/pwbench/config.version + migrate_config() in install.sh.
+7. Fix: settings_hint no longer reads wan_estimate/wan_peak back as the line speed (feedback loop removed);
+   it uses the verified Baseline, then wan_known_mbps, then the target hint.
+8. Fix: the scheduler never blocks forever on a finished worker that is slow to exit (bounded wait, then kill).
+9. UI: three cards (Baseline / Admission capacity / Observed), live rows for per-direction caps and other traffic,
+   text about "light bound probe" removed.
+10. Tests: tests/wan-tests.sh (mock curl/nft/sysfs, 14 checks) is run by tests/run.sh.
+
+New metadata keys
+-----------------
+config_version, wan_base_state, wan_base_down_mbps, wan_base_up_mbps, wan_base_ping_ms, wan_base_provider,
+wan_base_server, wan_base_contaminated, wan_base_capped, wan_base_attempts, wan_base_ms, wan_path, wan_path_note,
+wan_down_cap_mbps, wan_up_cap_mbps, wan_other_peak_mbps, wan_admission_timeouts.
+Old runs without them are displayed as "not run / unverified".
+
+Not in this release (kept small on purpose): provider picker in the UI (edit wan.conf), subscription statistics,
+alert templates, trend charts, controller/view/CSS split.

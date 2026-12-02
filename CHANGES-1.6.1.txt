@@ -1,0 +1,15 @@
+pwbench 1.6.1 - fixes on top of the user's v1.6
+
+1. Router label: meta now stores router=home|shop (from --router, else the active profile in
+   /etc/pwbench/config). Before, router= held the hostname, so every run showed "unknown" and
+   import/export could never tell home from shop. The hostname is kept as host=.
+   Runs recorded before 1.6.1 still show "unknown".
+2. Installer: no longer requires lua / ip / timeout / gzip (not used by any script; "lua" is often
+   missing on OpenWrt and would abort the install). Requires only: uci curl flock tar awk sed.
+3. Installer: stops a running benchmark first, replaces files with copy+rename (a running script keeps
+   its old inode), keeps only the 5 newest backups, clears all LuCI caches.
+4. Uninstaller: cron/sysupgrade lines are removed even when they were the only line in the file
+   (grep exits 1 when nothing is left, which previously skipped the mv).
+5. Theme: "Auto" now follows the real LuCI page background (Argon/Aurora/Material switch their own
+   dark/light mode independent of the OS) and re-checks when the theme toggles; falls back to
+   prefers-color-scheme.

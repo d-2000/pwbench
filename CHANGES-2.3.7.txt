@@ -1,0 +1,6 @@
+pwbench 2.3.7
+
+- Fix scheduled-consent POST handling: a persisted acknowledgment whose signature is stale (or missing) cannot be re-accepted merely because the old checkbox value is submitted again. The schedule remains disabled and the acknowledgment remains stale until the user explicitly re-checks it after the invalidated state is shown.
+- After every successful settings save, refresh all settings controls from the authoritative server response. This clears a stale acknowledgment checkbox and reflects the server-disabled schedule immediately.
+- Add regression coverage for stale persisted acknowledgment rejection and UI state reconciliation.
+- No router-side changes are performed by package creation or tests.

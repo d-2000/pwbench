@@ -1,0 +1,30 @@
+pwbench 2.1.3
+==============
+
+Scheduler and resource safety
+- Enforce the aggregate stream budget when adaptive concurrency changes.
+- Never promote a zero remaining stream budget to one stream.
+- Drain active workers under critical memory pressure; report a clear stage
+  failure if memory remains below the safe floor and queued nodes remain.
+- Allow an already-drained stage to complete normally even if memory pressure
+  is detected at the final scheduler tick.
+
+Worker cancellation
+- Track each active curl child in its stream-specific directory.
+- Forward TERM from a stream shell to its curl child and escalate cleanup from
+  the worker if a transfer does not exit within the grace period.
+- Remove curl PID records only after stream shells have been reaped.
+
+LuCI progress display
+- Add a bounded 30-sample live CPU sparkline alongside the numeric CPU value.
+- Keep CPU sampling based on status snapshots; no high-frequency router daemon
+  or background polling process is introduced.
+
+Validation
+- Extend the mocked suite for zero-budget admission, low-memory drain behavior,
+  live CPU sparkline updates, and cancellation of an active curl child.
+- All 44 automated tests pass in the local mocked test environment.
+- Shell syntax validated with dash and BusyBox ash; inline JavaScript syntax
+  validated with Node.js. Lua parser validation remains pending because no Lua
+  interpreter/compiler is available in the build environment.
+- No benchmark was run on the user's router.

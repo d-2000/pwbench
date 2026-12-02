@@ -1,0 +1,61 @@
+pwbench 2.5.2 — WAN safety, provider endpoints, directional one-run override, settings layout
+===============================================================================================
+
+Important behavior corrections
+-------------------------------
+- WAN L3 device is discovered only from the active logical OpenWrt WAN status (ubus l3_device).
+  The default route is never used to guess the physical WAN interface.
+- Direct-path status is fail-closed: no WAN device, missing DNS/route output, unreadable policy
+  rules/tables, incomplete firewall inspection, extra policy rules, or endpoint-host mismatch
+  result in `unverified`; a route that positively selects a different device is `failed`.
+- The actual provider hostname is resolved, its IPv4 route is checked, and curl is pinned to the
+  checked address with `--resolve` while remaining bound to the logical WAN L3 device.
+- `wan_probe_ok` means the provider endpoint returned a successful HTTP response; it is separate
+  from `wan_path`. It does not itself prove a direct route, and a failed probe can coexist with
+  `wan_path=verified` when route, policy-routing and firewall evidence is complete.
+- Baseline has one shared deadline (default 30 seconds, hard maximum 35 seconds) across DNS,
+  route proof, endpoint probe, ping, download and upload. DNS and each curl are bounded by the
+  remaining time.
+- Contamination is label-only. Automatic retry is disabled regardless of stale retries settings.
+- Permanent `wan_known_mbps` is ignored in Engine, Controller, and Scheduler. Old CLI callers may
+  still pass `--wan-known`, but the value is discarded.
+- Manual capacity is now directional (download and/or upload), expires after five minutes, is
+  atomically claimed and consumed by the next manual WAN-aware run (even if a valid Baseline
+  makes the override unnecessary), and is not read/consumed by scheduled or WAN-disabled runs.
+  It is never written as a Baseline or WAN history measurement.
+- LibreSpeed-compatible self-hosted endpoints are supported through explicit download/upload/ping
+  URLs. A `{MB}` or `{BYTES}` placeholder can be used in the download URL. All configured endpoint
+  URLs must share the same host and port so the checked route and curl pin apply to every phase.
+- Hetzner, OVH and Cachefly remain download-only; upload is never inferred.
+
+Provider limitations (intentional)
+-----------------------------------
+- LibreSpeed's official backend contract uses separate download, upload and ping endpoints.
+  Users may configure their own or Iranian/local LibreSpeed-compatible server.
+- Browser-only frontends such as Ookla Speedtest, nPerf and TestSpeed.ir are not presented as
+  native providers: without a documented command-line/API endpoint compatible with this engine,
+  their webpage URLs cannot honestly be used as router-side WAN baselines. No proprietary CLI or
+  unsupported ARMv7 binary is bundled.
+- Custom endpoints remain explicitly labelled `custom`, not as a known public provider. If and only if
+  their host passes the same Direct Proof checks and a valid measurement is obtained, they may
+  inform capacity admission; they are never silently substituted for Cloudflare/LibreSpeed.
+
+Settings UI
+-----------
+- The settings tab is divided into bordered groups: general/profile, node selection, concurrency
+  and WAN admission, provider, temporary capacity, schedule, notifications, measurement/transfer,
+  and history retention. Node-specific stream overrides and Bufferbloat are grouped with related
+  controls.
+- Mobile layout collapses each group to one column.
+
+Testing / release status
+------------------------
+- WAN mock suite expanded to cover route absence/failure, extra policy rules, route-device mismatch,
+  no-WAN behavior, no-retry contamination, LibreSpeed endpoint use, and one-run directional override.
+- Focused validation: 38 WAN mock tests, 45 Lua route/controller checks, settings transaction
+  commit/rollback/crash-recovery tests, Shell syntax checks, Lua parsing, and inline JavaScript
+  syntax checks passed. Fresh install and schema-3-to-4 upgrade migration were exercised in a
+  temporary root. The full long-running regression suite was not completed in this environment;
+  the standalone UI smoke test also needs `jsdom`, which was unavailable.
+- No real provider or physical router test is claimed. On-router validation is still required,
+  starting with the home router, schedule disabled, and baseline opt-in.

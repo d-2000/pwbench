@@ -1,0 +1,33 @@
+pwbench 2.1.13 - validity-aware ranking and trend consistency
+
+1. HISTORY BEST
+   Historical Best selection now excludes Full rows carrying the exact "speed"
+   validity flag. Legacy rows without validity_flags remain eligible.
+
+2. RESULT ORDERING
+   Valid speed rows sort ahead of speed-invalid rows within the same stage.
+   All rows remain visible and retain their diagnostic flags.
+
+3. TREND AND COMPARISON
+   Speed-invalid Full results are excluded from throughput/score trend values,
+   Full score comparisons, and Best A/Best B selection. Connection status and
+   latency history remain available independently of transfer validity.
+
+4. LUCI PRESENTATION LOGIC
+   Best-node cards, ranks, detail score, subscription Best, and comparison
+   summaries use the same validity rule. Invalid speed results are labeled and
+   are not assigned a Full speed rank.
+
+5. COMPATIBILITY
+   Old result files without validity_flags are treated as having no speed flag.
+   Invalid rows are never deleted or omitted from JSON/CSV exports.
+
+6. SCOPE
+   No benchmark engine, worker, router configuration, scheduling, subscription,
+   or dashboard visual redesign changes are included.
+
+UI refinement (visual-only update, based on 2.1.13):
+- Compact desktop node table; node ID is displayed inline with the node name and badges.
+- Improved validity panel hierarchy and distinct label/value colors.
+- Settings reorganized visually with section descriptions and inline help for 36 controls.
+- No benchmark engine, scoring, result schema, or configuration defaults changed.

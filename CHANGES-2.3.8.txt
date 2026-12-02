@@ -1,0 +1,26 @@
+pwbench 2.3.8 - scheduler fix and robustness
+
+1. SCHEDULER (real bug)
+   - schedule.sh used leading-zero values such as "08"/"09" in shell arithmetic. BusyBox ash
+     and dash treat them as invalid octal numbers ("arithmetic syntax error"), so a schedule
+     whose minute is 08 or 09 (for example 03:08 or 23:09) never started, and the 10-minute
+     retry window crashed when the clock showed minute 08 or 09.
+   - Hours and minutes (saved time and current time) are now parsed as decimal through
+     normalize_int, with range validation (hour < 24, minute < 60).
+
+2. SETTINGS SAFETY
+   - config and per-profile files are now written to a temporary sibling and renamed into
+     place, so a crash or power loss during Save cannot leave a truncated config.
+   - A failed write now returns an explicit error instead of a silent success.
+
+3. VERSION CONSISTENCY
+   - The panel badge was hard-coded to v2.3.5 until the first status refresh and the
+     controller fallback was 2.3.2; both now match the package version.
+
+4. TESTS / PACKAGE
+   - New regression test for minute 08/09 (fails on 2.3.7, passes on 2.3.8).
+   - ui-smoke.js no longer expects the obsolete 14px site glyph size (changed in 2.3.3/2.3.4).
+   - CHANGES-2.3.4.txt literal "\n" sequences converted to real line breaks.
+   - Removed the stale tests/run-debug.sh copy.
+
+Scope: benchmark engine, worker, scoring, result format and install/rollback unchanged.

@@ -1,0 +1,10 @@
+pwbench 2.1.9 - test-suite and packaging fixes on top of 2.1.8
+
+1. tests/run.sh: the mocked curl answered every download with 1,000,000 bytes. Since 2.1.7/2.1.8 the
+   engine (correctly) rejects a transfer chunk that returns less than 50 % of the requested bytes, so
+   every test that requests a larger chunk (e.g. --dl 20 => 4 MB chunks) measured zero speed and
+   failed: "WAN peak sample was not retained". The mock now returns exactly the requested byte count,
+   like a real transfer. No engine/worker/controller behaviour changed. 52 of 52 tests pass (also with
+   MOCK_NO_STAT=1, i.e. a router without the stat applet).
+2. Removed five stray files from the package root (named 0, 1, 2, 3, 6; each contained one number,
+   typical leftovers of an unquoted ">" comparison typed in a shell inside the package folder).

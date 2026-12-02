@@ -1,0 +1,28 @@
+pwbench 2.1.10 - a hung node can no longer stall a run; run import fixed
+
+1. HANG FIX (reported: a run sat 10-15 minutes on one node until the user pressed stop).
+   Three places had no time limit and one level had no deadline at all:
+   a) worker.sh ran "app.sh run_socks" without a timeout (it can block on DNS resolution of a node's
+      domain or on a lock). It now runs under "timeout" (PWB_PROXY_START_TIMEOUT, default 25 s); a
+      timeout becomes the normal START_FAIL path.
+   b) the transfer wait loop waited forever when a stream shell died before creating its state
+      directory ("seen < limit"), and had no overall cap. A stream that never appears is given up after
+      PWB_TRANSFER_SPAWN_GRACE (20 s) and the whole download/upload phase is capped by
+      PWB_TRANSFER_MAX_SEC (200 s); the node is flagged "speed" (invalid) instead of hanging.
+   c) a stale "pause" marker could freeze a stream indefinitely; it is now ignored after
+      PWB_PAUSE_MAX_SEC (60 s).
+   d) the engine had no per-node deadline. It now kills a worker (and all its children) that holds a
+      slot longer than the node deadline: probe 120 s, mid 300 s, full 600 s (PWB_NODE_DEADLINE_PROBE /
+      _MID / _FULL, or node_timeout_sec in /etc/pwbench/config - note that saving settings from the
+      web UI rewrites the file, so use the environment variables for permanent overrides). The kill comes
+      from outside because a worker TERM touches the run-wide cancel file and would stop the whole run.
+      A short "deadline mode" invocation of worker.sh then removes the killed worker's proxy and writes a
+      terminal row (START_FAIL in the probe stage, UNSTABLE with flags "node,speed" in mid/full), so the
+      run continues with the next node. meta gets node_timeouts=N.
+2. IMPORT FIX: the engine writes selected_nodes, valid_nodes, excluded_nodes, transfer_diag_rows,
+   transfer_partial_samples, transfer_invalid_samples, transfer_error_rows (and now node_timeouts)
+   into the run meta, but the controller's strict import validator did not know them and rejected every
+   run created by the current engine with "metadata contains an unsupported key" (export on one router,
+   import on the other). The keys are now registered with numeric ranges.
+3. tests/run.sh: 4 new tests - hung app.sh, stuck transfer, engine deadline kill and continuation, and
+   a parity guard that fails when the engine writes a meta key the controller does not accept.

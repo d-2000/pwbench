@@ -1,0 +1,26 @@
+pwbench 2.4.1 - fixes for 2.4.0 (review findings)
+
+1. Timed-out upload is now measured.
+   An upload cut by --max-time gets no HTTP response: curl prints code 000, exits 28, and still
+   reports size_upload. 2.4.0 accepted only 2xx, so every upload stream was rejected unless it
+   finished 99 MB inside the window (about 320 Mbps total) and the upload stayed "unknown" on most
+   lines. Only uploads get this allowance; a download without a response is still rejected.
+   Verified against curl itself (local server that never answers).
+2. Baseline is opt-in (config key baseline=0|1, default 0; UI: advanced settings).
+   Off: no WAN transfer, wan_base_state=not_run, no history row, observer still works.
+   On: adds up to ~400 MB to the traffic estimate, appends "|baseline=1" to the scheduled-run
+   acknowledgment signature (so enabling it expires consent; leaving it off keeps old consent valid),
+   and is passed to the engine by the scheduler and by manual runs (--baseline).
+3. Upload cap is never derived from wan_known_mbps (a single, download-oriented number).
+4. tests/lua-routes.lua: the stale expectation "line speed = last run estimate" now matches the
+   2.4.0 controller (verified baseline, then wan_known, then target; estimates and peaks ignored).
+   The 2.4.0 package failed this test whenever Lua was available.
+5. tests/wan-tests.sh runs the library without errexit, like the engine. Under set -e the
+   per-stream exit-code files were never written, which hid the timeout handling.
+6. Documentation: the "exit IP differs from every tested node" check compares against exit IPs
+   that only exist after the full stage, so at baseline time it usually has no data. Path proof
+   rests on the route device and the output-hook scan; the comments and notes now say so.
+
+Unchanged: scoring, worker, scheduler logic, admission formula, result format, rollback.
+Not tested on a router or against speed.cloudflare.com; mock curl/nft/sysfs plus a local-server
+check of curl's timed-out-upload output. Test on the home router first, with the schedule off.

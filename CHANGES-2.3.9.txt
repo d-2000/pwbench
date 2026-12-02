@@ -1,0 +1,18 @@
+pwbench 2.3.9
+
+Stability-only release based on 2.3.8.
+
+- Config and selected profile are committed through a recoverable transaction.
+- A private recovery journal and previous-file snapshots allow rollback if either
+  replacement fails or the router restarts between the two renames. A short active
+  marker prevents concurrent requests from recovering/deleting a live transaction.
+- Corrupt or unreadable journals fail closed; backups are retained for recovery.
+- File write, flush, close, chmod, sync, and rename results are checked. Stale concurrent
+  POSTs are rejected after a second config comparison under the transaction directory lock.
+- notify.conf uses checked temporary-file replacement instead of direct truncation.
+- The UI warns before saving traffic-estimate changes that invalidate prior
+  scheduled-run acknowledgment. Server-side signature validation remains authoritative.
+- Added fault-injection tests for open/write/flush/close/rename failures, rollback,
+  simulated interruption, corrupt journal handling, and midnight retry boundaries.
+
+No benchmark or subscription update is run during installation.

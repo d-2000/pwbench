@@ -1,0 +1,43 @@
+pwbench 2.0.0
+
+1. Live testing UI
+   - Combined live progress view: phase percentage/counters, current node, recent node
+     outcomes across quick/mid/full stages, phase ETA, and live CPU utilization.
+   - CPU percentage is calculated from consecutive /proc/stat snapshots in the browser;
+     no continuous high-frequency CPU polling process is started on the router.
+   - Settings are grouped into clear sections; the version label is read from the
+     installed VERSION file rather than a stale hard-coded footer string.
+
+2. Latency measurement
+   - Each HTTPS latency sample now runs as a separate curl process with its own
+     connect/overall timeout; one curl invocation can no longer consume the time
+     budget of all samples.
+   - The stored `series` field preserves successful sample times to 0.01 ms and
+     failed samples as -1 sentinels. Charts display successful samples only.
+   - The average, jitter, loss, min and max calculations use independent requests.
+
+3. Estimates and scheduler visibility
+   - Before a run, the panel displays approximate traffic and duration estimates;
+     the start confirmation includes the same estimate.
+   - The live progress panel estimates remaining time for the current phase.
+   - Daily scheduler rejections and failures are written to a bounded persistent
+     schedule-history.log, including traffic-cap and runner/engine failure reasons.
+   - Daily scheduling remains disabled by default and can be enabled or disabled
+     from Settings.
+
+4. Upgrade, rollback and documentation
+   - VERSION is tracked by the installer manifest and restored by rollback.
+   - Rollback remains compatible with legacy 1.7.x manifests that do not contain
+     a VERSION record.
+   - Added Persian quick guides: README_FA.md, BACKUP_RESTORE_FA.md and
+     TROUBLESHOOTING_FA.md.
+
+5. Validation
+   - 19 automated tests pass, including shell, JavaScript and Lua syntax checks,
+     install/rollback/uninstall safety, legacy-manifest compatibility, independent
+     sample success/failure paths, scheduler traffic-cap logging and stat-free mode.
+   - The test suite passes both with and without the `stat` command available.
+
+Existing safeguards retained: lifecycle locking, process identity checks, staged
+result publication, bounded import validation, PassWall activation rollback,
+resource guards, result retention and preservation of user settings/results on upgrade.

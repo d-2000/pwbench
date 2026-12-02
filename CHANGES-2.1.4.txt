@@ -1,0 +1,6 @@
+pwbench 2.1.4
+=============
+
+- Fixed LuCI start-action command formatting: pass wan_known_mbps through the
+  --wan-known argument so subsequent WAN arguments retain their correct types.
+- This fixes selected-node starts failing before the engine is launched.

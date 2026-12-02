@@ -1,0 +1,18 @@
+pwbench 2.1.11 - worker port reuse and fatal scheduler exit
+
+1. WORKER PORT REUSE FIX
+   free_port() now reserves ports only for slots that still have a PID and have not
+   been marked reaped. Completed slot directories remain available for diagnostics
+   but no longer consume one of the ten worker ports (49000-49009). This fixes the
+   observed stall after the first ten nodes in a long queue.
+
+2. FATAL SCHEDULER EXIT FIX
+   A fatal admission error inside the inner scheduling loop now breaks the outer
+   stage loop immediately. The engine then performs its normal final reap/worker
+   cleanup and returns the fatal error to the caller, which publishes status=error.
+   It no longer loops indefinitely while reporting running with zero active workers.
+
+3. REGRESSION TESTS
+   - An 11-node quick run with parallel=2 must complete while reusing worker ports.
+   - When all ten worker ports are occupied, the run must fail promptly with the
+     explicit "no free worker port" error instead of remaining in running state.

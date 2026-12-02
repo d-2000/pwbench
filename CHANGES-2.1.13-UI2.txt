@@ -1,0 +1,6 @@
+pwbench 2.1.13 — UI revision 2
+
+- Removed the horizontal score meter beside the score number; the numeric score remains visible and centered.
+- Unified section title, subtitle, setting label, and selected-value color roles across dashboard, site access, subscriptions, history, compare, and settings.
+- Added equivalent accessible color roles for the light theme.
+- No benchmark engine, worker, scoring, API, configuration defaults, or result-storage logic changed.

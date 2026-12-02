@@ -1,0 +1,14 @@
+pwbench 1.7.2 - fixes on top of 1.7.1
+
+1. The installer (and rollback/uninstall/activate) required the "stat" command, which is NOT part of
+   the default OpenWrt busybox, so the install aborted with "Missing requirements: stat".
+   All uses of stat (file owner, permission bits, modification time) now go through small helpers
+   (file_uid / file_mode / file_mtime) that use stat when present and fall back to ls/date otherwise.
+   "stat" was removed from the required-commands lists.
+2. tests/run.sh: new test "stat-free helpers match stat" (owners, modes incl. 000/4755/2755/1777,
+   mtime) and a MOCK_NO_STAT=1 mode that simulates a router without stat; the whole suite (17 tests)
+   passes both with and without stat.
+
+Historical note for 2.0.0: the distributed 1.7.2 archive's test script emits 15
+checks without the optional JavaScript validator and 16 with it; the old text above
+saying 17 tests was inaccurate. The integrated 2.0.0 suite has 19 checks.

@@ -1,0 +1,56 @@
+pwbench 1.7.0
+
+1. Lifecycle safety
+   - One flock-protected lifecycle lock now serializes start, stop, install,
+     rollback, uninstall and PassWall activation.
+   - The runner verifies process identity, treats zombies as stopped, waits for
+     termination and escalates to KILL only when graceful stop fails.
+   - Install and uninstall stop and wait for the engine before changing files.
+
+2. Installation and recovery
+   - Installs use atomic file replacement and create a data-only manifest with
+     the previous existence state, mode and backup of every managed file.
+   - rollback.sh validates manifest version, paths, record count and backups.
+     It never sources the manifest and rejects traversal-style backup IDs.
+   - First-install rollback removes introduced files. Update rollback preserves
+     benchmark results and unrelated cron/sysupgrade entries.
+   - Uninstall removes only known pwbench files and temporary names.
+
+3. PassWall activation
+   - activate.sh validates the UCI target, commits and verifies the selected
+     node, bounds the PassWall restart and checks service health.
+   - A failed activation restores and verifies the previous node, restarts
+     PassWall and reports whether rollback succeeded.
+   - Applying/status markers are published atomically for the LuCI UI.
+
+4. Benchmark reliability
+   - Every run uses private work/staging directories. Result TSVs are published
+     before the metadata commit marker; failed publication removes partial TSVs.
+   - Explicit run-ID collisions are rejected.
+   - dref is clamped to 10..1000 and recorded in run metadata.
+   - Duplicate requested site keys no longer inflate the access score.
+   - START_FAIL rows are included in dead counters; bufferbloat values reset for
+     each full-stage node.
+   - Stale PassWall cleanup is restricted to pwbench-owned config names.
+
+5. LuCI and imported results
+   - Import accepts one bounded run, regular files only, validated paths, exact
+     TSV headers, bounded rows/values and canonical allowlisted metadata.
+   - Meta is published last; uploads and expanded archives have hard size limits.
+   - CSV exports neutralize formula-leading cells. Dynamic progress/run-note
+     values are HTML-escaped.
+   - Subscription URLs and credentials are no longer sent to the browser.
+   - Geolocation uses HTTPS and sanitized response fields.
+   - Result retention supports count, age and an 8..256 MB total quota.
+   - A short-lived result cache and adaptive polling reduce idle UI work.
+
+6. Notifications and temporary files
+   - Notifier and exit-IP workspaces use mktemp directories with trap cleanup.
+   - Exit-IP fails closed when flock is unavailable.
+
+Tests
+   - tests/run.sh provides isolated dash, JavaScript, install, first-install
+     rollback, update rollback, concurrent-start, install-during-run, uninstall,
+     activation/rollback, CLI and quick-engine regression checks.
+   - Tests mock UCI, PassWall, process ownership and network commands; they do
+     not contact real nodes or services.

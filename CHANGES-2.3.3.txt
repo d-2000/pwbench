@@ -1,0 +1,8 @@
+pwbench 2.3.3 — UI visual refinement
+
+- Dashboard metric values now use a brighter, more distinct cyan color.
+- The best-node value uses a warm gold color and improved line wrapping.
+- Website-access card letters (G/Y/C/T/I) are larger (40px box, 21px glyph)
+  and consistently red in dark and light themes.
+- No benchmark engine, worker, scoring, result format, subscription update,
+  or router configuration logic was changed.

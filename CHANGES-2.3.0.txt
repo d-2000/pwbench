@@ -1,0 +1,15 @@
+pwbench 2.3.0 - dashboard summary, diagnostics, history search, smart settings
+(includes everything in 2.2.0: manual PassWall2 subscription update)
+
+1. DASHBOARD SUMMARY  last-run date/mode/router/duration/status plus valid / incomplete /
+   invalid node counters (incomplete = unstable, invalid speed, untested).
+2. DIAGNOSTIC REPORT  new /etc/pwbench/diag.sh + route "diag". Read-only, redacted
+   (URLs, tokens, passwords, UUIDs, public IPs), OK/WARN/FAIL summary, 90 s time limit.
+3. HISTORY  route "history_search": node name/ID search across runs, date/type/router filters.
+4. SMART SETTINGS  route "settings_hint": rule-based suggestions from CPU cores, RAM, load and
+   line speed; per-field hints, diff table (form / saved / last run / suggested), apply-to-form
+   button. Nothing is saved until the user saves. dref is never suggested.
+5. INSTALL/ROLLBACK  diag.sh managed like other helpers; rollback accepts 20-25 manifest entries.
+6. TESTS  73 shell tests + 29 controller-route checks (stubbed LuCI) + jsdom UI smoke test
+   (tests/ui-smoke.js).
+7. SCOPE  engine, worker, scoring, scheduling, result format unchanged.

@@ -1,0 +1,27 @@
+pwbench 2.1.12 - multi-stream speed aggregation fix and diagnostics
+
+1. ROOT-CAUSE FIX
+   Each stream's calculated speed was written without a trailing newline. When
+   multiple stream files were concatenated for aggregation, adjacent numeric
+   values could merge into one oversized number. The aggregate validator then
+   rejected otherwise successful transfers and added the false "speed" flag.
+   Speed records now end with a newline so each stream remains an independent
+   numeric record.
+
+2. TRANSFER FAILURE DIAGNOSTICS
+   Each transfer record now includes expected/created stream counts, speed-file
+   count, wait failures, spawn-missing indication, aggregation return code,
+   invalid-reason codes, per-stream speed values, aggregate output, and the
+   first aggregate error line when present.
+
+3. RUN METADATA
+   Extended diagnostic details are retained in the run .meta file before
+   temporary worker workspaces are removed.
+
+4. REGRESSION COVERAGE
+   Added two-stream and four-stream tests that verify positive aggregate
+   throughput and ensure successful transfers do not receive a false speed flag.
+
+5. SCOPE
+   No router configuration, PassWall2 subscription, scheduling, or dashboard
+   presentation changes are made in this development build.

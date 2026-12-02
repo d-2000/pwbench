@@ -1,0 +1,17 @@
+pwbench 2.1.1 - fixes on top of 2.1.0
+
+1. CRITICAL: in the LuCI controller the helpers trim() and shell_quote() were declared as
+   "local function" AFTER the functions that call them (lines ~74-128 call them, the declarations
+   were at lines ~212/217). In Lua a local is only visible after its declaration, so those calls
+   were nil globals: the file compiled ("luac -p" is happy) but every request that reached
+   regular_file()/secure_directory()/secure_temp() - i.e. runs, results, trend, download, config,
+   import and export - failed at runtime with "attempt to call global 'shell_quote' (a nil value)".
+   Both helpers now come first.
+2. tests/run.sh: new gate "controller has no local function used before its declaration"
+   (LUAC=luac5.1). It compares the globals read by the bytecode with the names declared
+   "local function"; it fails on the 2.1.0 controller and passes on this one.
+
+3. WAN direction admission fix: upload-only mode no longer waits on download-only
+   traffic (and download-only mode no longer waits on upload-only traffic). A stage
+   with no traffic in the selected direction does not serialize its node queue.
+   The regression test verifies zero admission waits and concurrent download throughput.

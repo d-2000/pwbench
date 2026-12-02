@@ -1,0 +1,7 @@
+pwbench 2.3.6
+
+- Scheduled bandwidth-warning acknowledgment is now bound to the traffic-estimate settings (including stage sizes, streams, samples, sites and WAN probe settings) and current eligible PassWall2 node count.
+- Scheduled runs fail closed and log warning_ack_stale when the saved acknowledgment is missing or stale.
+- If traffic-affecting settings change after a valid acknowledgment, the schedule is disabled and the user must save the settings, then explicitly re-enable scheduling and acknowledge the new estimate.
+- A node-count change (for example after subscription update) invalidates the previous acknowledgment before the next scheduled run.
+- Manual benchmark runs remain unlimited by a fixed aggregate traffic cap and retain their per-run traffic confirmation.

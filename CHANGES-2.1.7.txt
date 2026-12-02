@@ -1,0 +1,17 @@
+pwbench 2.1.7
+=============
+
+- Hardened download and upload measurements against malformed or impossible
+  curl metrics. Each transfer chunk must report the exact requested byte count,
+  a valid HTTP 2xx response, a successful curl exit, and a plausible duration.
+- Speed calculations now use curl total transfer time, avoiding the previous
+  first-byte timing subtraction.
+- Invalid or incomplete measurements are recorded as zero speed with the
+  per-node `speed` validity flag; they can no longer enter the mid-stage full
+  test shortlist or become the selected best node.
+- Run-level validity now includes `speed` and is penalized when any full-stage
+  speed measurement is invalid.
+- Added a small, independently testable transfer-metrics helper and retained
+  per-worker transfer error details in the worker slot while the run is active.
+- Preserves existing settings, history, lifecycle-lock handling, and the
+  2.1.6 optional node-stream argument fix.

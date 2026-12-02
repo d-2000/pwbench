@@ -1,0 +1,6 @@
+enabled=0
+type=telegram
+token=
+chat_id=
+url=
+proxy_port=0

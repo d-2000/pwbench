@@ -1,0 +1,22 @@
+pwbench 2.1.8
+=============
+
+- Selected node IDs are checked against the current PassWall2 UCI configuration
+  before a run. Missing nodes, missing/unsupported protocols, and unsupported
+  engines are reported with their IDs; a selected run is rejected rather than
+  silently running with fewer nodes.
+- The engine repeats selected-node validation as a fail-closed safeguard in
+  case the PassWall2 configuration changes between controller validation and
+  engine startup. Exclusion reasons are written to the run log.
+- Transfer validation accepts bounded partial chunks (50% to 100% of the
+  requested chunk) only when curl exits successfully, the HTTP response is 2xx,
+  transfer duration is plausible, and the reported byte count is not oversized.
+  Tiny fragments, malformed values, impossible rates, and failed responses
+  remain invalid.
+- Remaining transfer work is reduced by the actual bytes received/uploaded,
+  allowing a valid partial chunk to be followed by a request for the remainder.
+- Per-worker download/upload diagnostics are collected before temporary worker
+  slots are removed and persisted in run metadata, including requested/actual
+  bytes, sample counts, partial samples, invalid samples, and detailed errors.
+- Preserves the 2.1.7 speed sanity checks, 2.1.6 optional node-stream argument
+  fix, lifecycle lock handling, existing settings, history, and result schema.

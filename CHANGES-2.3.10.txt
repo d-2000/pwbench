@@ -1,0 +1,13 @@
+pwbench 2.3.10
+
+- Fixes result metadata parsing when per-node transfer diagnostics push a run above
+  the legacy 256-line key/value limit.
+- Adds an explicit, bounded 512-line limit only to the three result-metadata read paths.
+- Preserves the 256-line default for config, profile, state, journal, and notification
+  key/value files.
+- Keeps the existing 64 KiB metadata byte limit and 8 KiB per-line limit.
+- Adds boundary and controller-route regression coverage for 256, 257, 305, 512,
+  and 513-line metadata files, including run-list statistics.
+
+No router changes, benchmark runs, or subscription updates are performed during
+development or installation.

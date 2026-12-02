@@ -1,0 +1,10 @@
+pwbench 2.1.6
+=============
+
+- Fixed optional per-node stream overrides in the LuCI start command.
+- When `node_streams` is empty (the default), the controller now omits
+  `--node-streams` entirely instead of sending an empty argument.
+- When overrides are configured, the option and its validated value are
+  appended together. Existing per-node stream validation and engine-side
+  validation remain unchanged.
+- Preserves the 2.1.5 lifecycle-lock canonicalization and all prior behavior.
