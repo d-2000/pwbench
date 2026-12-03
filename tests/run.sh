@@ -1526,5 +1526,7 @@ pass "new routes are registered and the view contains every new control"
 
 sh "$PKG/tests/wan-tests.sh" || fail "WAN library tests"
 sh "$PKG/tests/site-tests.sh" || fail "site check tests"
+sh "$PKG/tests/validity-tests.sh" || fail "validity tests"
+sh "$PKG/tests/update-tests.sh" || fail "updater tests"
 sh "$PKG/tests/wan-baseline-runner.sh" || fail "WAN Baseline runner tests"
 printf 'All %s tests passed.\n' "$PASS"

@@ -1,5 +1,5 @@
 #!/bin/sh
-# pwbench 2.5.3-r4 — standalone WAN Baseline runner (no node benchmark)
+# pwbench 2.5.3-r5 — standalone WAN Baseline runner (no node benchmark)
 PATH=${PWB_PATH:-/usr/sbin:/usr/bin:/sbin:/bin}
 umask 077
 BASE=${PWB_BASE:-/etc/pwbench}; RUN=${PWB_RUN:-/tmp/pwbench}

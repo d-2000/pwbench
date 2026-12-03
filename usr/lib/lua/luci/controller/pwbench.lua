@@ -1709,7 +1709,7 @@ function status()
             full = optional_state_number(st, "t_full_ms", 31536000000),
             publish = optional_state_number(st, "t_publish_ms", 31536000000)
         },
-        version = trim(read_file(VERSION_FILE) or "2.5.3-r4"),
+        version = trim(read_file(VERSION_FILE) or "2.5.3-r5"),
         schedule_log = schedule_log_tail(8),
         node_count = count_nodes(),
         latest = latest or "",

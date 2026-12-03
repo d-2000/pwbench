@@ -404,7 +404,7 @@ stream_run() {
                 7>&- 8>&- 9>&- > "$out" 2>/dev/null &
         else
             curl -sS -o /dev/null --connect-timeout 8 --max-time "$TRANSFER_TIMEOUT" \
-                -w '%{http_code} %{size_upload} %{time_total}' \
+                -w '%{http_code} %{size_upload} %{time_total}' -H 'Expect:' \
                 -x "socks5h://127.0.0.1:$PORT" --data-binary "@$upload_payload" \
                 "https://speed.cloudflare.com/__up" 7>&- 8>&- 9>&- > "$out" 2>/dev/null &
         fi
@@ -421,6 +421,10 @@ stream_run() {
         code=${1:-000}; got=${2:-0}; total=${3:-0}
         case "$code" in 2??) ;; *) : > "$sd/invalid"; stream_reason=http ;; esac
         if [ "$rc" -ne 0 ]; then : > "$sd/invalid"; stream_reason=curl_exit; fi
+        # Upload cut off by the timeout after the whole payload was sent (code 100 or 000): the node never
+        # answered, so the upload time is unknown. Record it as unconfirmed, never as a guessed speed.
+        if [ "$skind" = up ] && [ "$rc" -eq 28 ] && { [ "$code" = 100 ] || [ "$code" = 000 ]; } \
+            && [ "$got" -eq "$batch" ] 2>/dev/null; then stream_reason=upload_unconfirmed; fi
         if [ ! -f "$sd/invalid" ] && pwb_transfer_sample_valid "$got" "$batch" "$total"; then
             bps=$(pwb_transfer_bps "$got" "$total") || { : > "$sd/invalid"; stream_reason=bps_calc; bps=0; }
         else

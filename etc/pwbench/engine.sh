@@ -17,6 +17,7 @@ PROC=${PWB_PROC_ROOT:-/proc}
 SYSFS=${PWB_SYSFS_ROOT:-/sys}
 OUT="$BASE/results"
 . "$BASE/wan.sh" || { echo "ERROR: wan library missing" >&2; exit 2; }
+. "$BASE/transfer-metrics.sh" || { echo "ERROR: transfer metrics helper missing" >&2; exit 2; }
 
 file_uid() {
     _u=$(stat -c '%u' "$1" 2>/dev/null) && [ -n "$_u" ] && { printf '%s\n' "$_u"; return 0; }
@@ -1055,25 +1056,33 @@ FULL_CNT=$(count_rows "$FULL"); MID_CNT=$(count_rows "$MID")
 BEST=$(awk -F '\t' 'NR>1&&$6=="OK"&&$34 !~ /(^|,)speed(,|$)/&&$7+0>m{m=$7;b=$1}END{print b}' "$FULL" 2>/dev/null); BEST_SCORE=$(awk -F '\t' 'NR>1&&$6=="OK"&&$34 !~ /(^|,)speed(,|$)/&&$7+0>m{m=$7}END{printf "%.1f",m+0}' "$FULL" 2>/dev/null)
 
 VALIDITY_FLAGS=""; SCORE=100; WAN_WIDE_FAILURE=0; FAILURE_RATIO=0
-SPEED_INVALID_CNT=0
-for speed_file in "$MID" "$FULL"; do
-    [ -f "$speed_file" ] || continue
-    speed_bad=$(awk -F '\t' 'NR>1 && $34 ~ /(^|,)speed(,|$)/ {n++} END {print n+0}' "$speed_file")
-    SPEED_INVALID_CNT=$((SPEED_INVALID_CNT + speed_bad))
-done
+# Run-level speed validity counts only transfers whose MEASUREMENT failed. A node that is too slow, never
+# connects or never answers an upload keeps its own per-node `speed` flag (it is not ranked) but does not make
+# the whole run less trustworthy. Older runs without diagnostics fall back to counting flagged rows.
+SPEED_ROWS=0; SPEED_INVALID_CNT=0; SPEED_NODESIDE_CNT=0
+if [ -s "$WORK/transfer-diagnostics.tsv" ]; then
+    set -- $(pwb_speed_invalid_summary "$WORK/transfer-diagnostics.tsv")
+    SPEED_ROWS=${1:-0}; SPEED_INVALID_CNT=${2:-0}; SPEED_NODESIDE_CNT=${3:-0}
+else
+    for speed_file in "$MID" "$FULL"; do
+        [ -f "$speed_file" ] || continue
+        speed_rows=$(awk -F '\t' 'NR>1 {n++} END {print n+0}' "$speed_file")
+        speed_bad=$(awk -F '\t' 'NR>1 && $34 ~ /(^|,)speed(,|$)/ {n++} END {print n+0}' "$speed_file")
+        SPEED_ROWS=$((SPEED_ROWS + speed_rows)); SPEED_INVALID_CNT=$((SPEED_INVALID_CNT + speed_bad))
+    done
+fi
 if [ "$MODE" = quick ]; then VALIDITY_SCOPE=connection_only; else VALIDITY_SCOPE=speed; [ "$FULL_CNT" -gt 1 ] && VALIDITY_SCOPE=comparative; fi
 if [ "$TESTED" -gt 0 ]; then
     FAILURE_RATIO=$(awk -v a="$((C_DEAD + C_UNST))" -v n="$TESTED" 'BEGIN {printf "%.2f",a/n}')
 fi
 if [ "$TESTED" -ge 2 ] && [ $((C_DEAD + C_UNST)) -ge 2 ] && awk -v r="$FAILURE_RATIO" 'BEGIN {exit !(r>=0.75)}'; then WAN_WIDE_FAILURE=1; fi
 if [ "$WAN_WIDE_FAILURE" -eq 1 ] || [ "$WAN_PAUSE_EVENTS" -gt 0 ] || [ "$WAN_LIMITED_NODES" -ge 2 ]; then VALIDITY_FLAGS="${VALIDITY_FLAGS}wan,"; SCORE=$((SCORE - 30)); fi
-if [ "$SPEED_INVALID_CNT" -gt 0 ]; then VALIDITY_FLAGS="${VALIDITY_FLAGS}speed,"; SCORE=$((SCORE - 35)); fi
+if [ "$SPEED_INVALID_CNT" -gt 0 ]; then VALIDITY_FLAGS="${VALIDITY_FLAGS}speed,"; SCORE=$((SCORE - $(pwb_speed_penalty "$SPEED_ROWS" "$SPEED_INVALID_CNT"))); fi
 if { [ "$CPU_OVER85" -ge 3 ] && [ "$CPU_SAMPLES" -gt 0 ]; } || { [ "$MEM_MIN" != unsupported ] && [ "$MEM_MIN" -lt 12288 ]; } || { [ "$TEMP_MAX" != unsupported ] && awk -v t="$TEMP_MAX" 'BEGIN {exit !(t>=80)}'; } || [ "$RESOURCE_ACTION" != none ]; then VALIDITY_FLAGS="${VALIDITY_FLAGS}router,"; SCORE=$((SCORE - 30)); fi
 if [ "$MODE" != quick ] && { [ "$FULL_CNT" -eq 0 ] || [ "$(awk -F '\t' 'NR>1&&$16+0>0{n++}END{print n+0}' "$FULL")" -eq 0 ]; }; then VALIDITY_FLAGS="${VALIDITY_FLAGS}insufficient,"; SCORE=$((SCORE - 35)); fi
 [ "$WAN_CONFIDENCE" = low ] && [ "$WAN_AWARE" = 1 ] && [ "$MODE" != quick ] && { VALIDITY_FLAGS="${VALIDITY_FLAGS}low_confidence,"; SCORE=$((SCORE - 10)); }
-if [ "$TESTED" -gt 0 ] && [ $((C_DEAD + C_UNST)) -gt 0 ] && [ "$WAN_WIDE_FAILURE" -eq 0 ]; then
-    awk -v r="$FAILURE_RATIO" 'BEGIN {exit !(r>=0.25)}' && { VALIDITY_FLAGS="${VALIDITY_FLAGS}node,"; SCORE=$((SCORE - 15)); }
-fi
+# Dead or unstable nodes are expected with public configs and say nothing about whether the other nodes were
+# measured correctly, so they no longer lower the run validity (D-021). Widespread failure still sets `wan`.
 case "$VALIDITY_FLAGS" in *wan*router*|*router*wan*) SCORE=$((SCORE - 10)) ;; esac
 VALIDITY_FLAGS=${VALIDITY_FLAGS%,}; [ -n "$VALIDITY_FLAGS" ] || VALIDITY_FLAGS=none
 [ "$SCORE" -lt 0 ] && SCORE=0

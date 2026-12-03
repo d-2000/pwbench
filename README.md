@@ -1,6 +1,6 @@
 # pwbench — PassWall2 Node Benchmark for OpenWrt
 
-**Version / نسخه:** `2.5.3-r4` (work snapshot, 2026-12-02 / اسنپ‌شات کاری)
+**Version / نسخه:** `2.5.3-r5` (work snapshot, 2026-12-03 / اسنپ‌شات کاری)
 **Language / زبان:** [English](#english) · [فارسی](#فارسی)
 
 > ⚠️ **Status / وضعیت:** This is a **work snapshot, not a release.** It passes the mock test suites in the dev environment but has **not** been tested on a real router or a real speed-test provider yet. Do not run it on a production router without your own backup.
@@ -27,13 +27,14 @@ pwbench is a LuCI-based tool for OpenWrt that benchmarks and compares the **Pass
 | Path | Purpose |
 |---|---|
 | `install.sh` | Installer (run as root on the router). Does not start any test; keeps existing settings/history. |
+| `update.sh` | Install/update from GitHub (see below); runs `install.sh` of the downloaded package. |
 | `etc/pwbench/` | Engine and helpers: `engine.sh`, `worker.sh`, `runner.sh`, `wan.sh`, `wan-baseline.sh`, `schedule.sh`, `subupdate.sh`, `diag.sh`, `notify.sh`, `rollback.sh`, `uninstall.sh`, defaults and profiles |
 | `usr/lib/lua/luci/controller/pwbench.lua` | LuCI controller (routes / API) |
 | `usr/lib/lua/luci/view/pwbench/main.htm` | Web UI |
 | `tests/` | Mock regression suites (`run.sh`, WAN tests, runner test, Lua route/transaction tests, UI smoke) |
 | `CHANGES-*.txt` | Per-version change logs (1.6.1 → 2.5.3) |
-| `*_FA.md` | Persian project docs: README, spec, roadmap, decisions (D-001…D-020), troubleshooting, backup/restore, next-session notes |
-| `VERSION` | `2.5.3-r4` |
+| `*_FA.md` | Persian project docs: README, spec, roadmap, decisions (D-001…D-024), troubleshooting, backup/restore, next-session notes |
+| `VERSION` | `2.5.3-r5` |
 
 ### Target environment
 Developed for Google WiFi (Gale), ipq40xx / ARMv7, **OpenWrt 25.12.x** (`apk`), BusyBox `ash`/`awk`, LuCI, PassWall2. Other targets are untested.
@@ -51,6 +52,29 @@ B="/root/pwbench-backup-$(date +%Y%m%d_%H%M%S).tar.gz"
 tar -czf "$B" -C / etc/pwbench usr/lib/lua/luci/controller/pwbench.lua usr/lib/lua/luci/view/pwbench etc/crontabs/root etc/sysupgrade.conf
 ```
 > The backup may contain a notification token if you saved one. Keep it private.
+
+### Install / update straight from GitHub (recommended)
+`update.sh` downloads this repository, checks it, and runs the package's own `install.sh` (which stops a running benchmark, backs up every file it replaces, and keeps your config, `wan.conf`, `notify.conf` and profiles). Nothing is started.
+```sh
+# first time, on the router as root (needs curl and ca-bundle: apk add curl ca-bundle)
+curl -fsSL -o /tmp/pwbench-update.sh https://raw.githubusercontent.com/d-2000/pwbench/HEAD/update.sh
+sh /tmp/pwbench-update.sh                 # shows installed vs available version, asks, installs
+rm -f /tmp/luci-indexcache && /etc/init.d/uhttpd restart
+
+# every later update (the updater keeps a copy in /etc/pwbench, which survives sysupgrade)
+sh /etc/pwbench/update.sh --check         # only report
+sh /etc/pwbench/update.sh                 # install the newest version
+```
+| Option | Meaning |
+|---|---|
+| `--check` | report whether an update exists; never installs |
+| `--yes` | do not ask (required when not run from a terminal) |
+| `--ref <ref>` | branch, tag or full commit id (default: the default branch). Pin a reviewed commit on the shop router. |
+| `--file <tar.gz>` | install a tarball you copied to the router yourself (no network) |
+| `--proxy <url>` | proxy for curl, e.g. `socks5h://127.0.0.1:1080`, if GitHub is not reachable directly |
+| `--force` | reinstall even if this exact version/commit is installed |
+
+Restore the previous files with `sh /etc/pwbench/rollback.sh`. The updater runs repository code as root, so only point it at your own repository and prefer a tag or commit (`--ref`) over the moving default branch for the shop router. Not yet exercised on a real router (mock tests only).
 
 ### Run the tests (dev machine)
 ```sh
@@ -96,13 +120,14 @@ pwbench یک ابزار مبتنی بر LuCI برای OpenWrt است که نود
 | مسیر | کاربرد |
 |---|---|
 | `install.sh` | نصب‌کننده (روی روتر با root). هیچ تستی را اجرا نمی‌کند و تنظیمات/تاریخچهٔ موجود را حفظ می‌کند. |
+| `update.sh` | نصب/به‌روزرسانی از GitHub (پایین‌تر)؛ `install.sh` بستهٔ دانلودشده را اجرا می‌کند. |
 | `etc/pwbench/` | موتور و اسکریپت‌های کمکی (`engine.sh`، `worker.sh`، `runner.sh`، `wan.sh`، `wan-baseline.sh`، `schedule.sh`، `subupdate.sh`، `diag.sh`، `notify.sh`، `rollback.sh`، `uninstall.sh`) و پروفایل‌ها و مقادیر پیش‌فرض |
 | `usr/lib/lua/luci/controller/pwbench.lua` | کنترلر LuCI (مسیرها و API) |
 | `usr/lib/lua/luci/view/pwbench/main.htm` | رابط کاربری وب |
 | `tests/` | تست‌های رگرسیون mock (اصلی، WAN، runner، Lua، UI smoke) |
 | `CHANGES-*.txt` | تغییرات هر نسخه (از ۱.۶.۱ تا ۲.۵.۳) |
-| `*_FA.md` | مستندات فارسی: README، مشخصات پروژه، نقشه راه، دفتر تصمیمات (D-001 تا D-020)، عیب‌یابی، پشتیبان‌گیری، یادداشت نشست بعدی |
-| `VERSION` | `2.5.3-r4` |
+| `*_FA.md` | مستندات فارسی: README، مشخصات پروژه، نقشه راه، دفتر تصمیمات (D-001 تا D-024)، عیب‌یابی، پشتیبان‌گیری، یادداشت نشست بعدی |
+| `VERSION` | `2.5.3-r5` |
 
 ### محیط هدف
 توسعه‌یافته برای Google WiFi (Gale)، ipq40xx / ARMv7، **OpenWrt 25.12.x** (مدیر بستهٔ `apk`)، BusyBox (`ash`/`awk`)، LuCI و PassWall2. سایر سخت‌افزارها آزمایش نشده‌اند.
@@ -115,6 +140,22 @@ sh install.sh
 rm -f /tmp/luci-indexcache && /etc/init.d/uhttpd restart
 ```
 پیش از نصب، پشتیبان مستقل بگیرید (راهنما: [`BACKUP_RESTORE_FA.md`](BACKUP_RESTORE_FA.md)). اگر توکن اعلان ذخیره کرده باشید، داخل پشتیبان قرار می‌گیرد؛ فایل را محرمانه نگه دارید.
+
+### نصب و به‌روزرسانی مستقیم از GitHub (پیشنهادی)
+`update.sh` این مخزن را دانلود و بررسی می‌کند و بعد `install.sh` خود بسته را اجرا می‌کند؛ یعنی بنچمارک در حال اجرا را متوقف می‌کند، از هر فایلِ جایگزین‌شده پشتیبان می‌گیرد و تنظیمات (`config`، `wan.conf`، `notify.conf`، پروفایل‌ها) را نگه می‌دارد. هیچ تستی شروع نمی‌شود.
+```sh
+# بار اول، روی روتر با root (نیاز به curl و ca-bundle: apk add curl ca-bundle)
+curl -fsSL -o /tmp/pwbench-update.sh https://raw.githubusercontent.com/d-2000/pwbench/HEAD/update.sh
+sh /tmp/pwbench-update.sh                 # نسخهٔ نصب‌شده و موجود را نشان می‌دهد، می‌پرسد و نصب می‌کند
+rm -f /tmp/luci-indexcache && /etc/init.d/uhttpd restart
+
+# هر بار بعد (نسخه‌ای از updater داخل /etc/pwbench می‌ماند و با sysupgrade حفظ می‌شود)
+sh /etc/pwbench/update.sh --check         # فقط گزارش
+sh /etc/pwbench/update.sh                 # نصب جدیدترین نسخه
+```
+گزینه‌ها: `--check` (فقط گزارش)، `--yes` (بدون پرسش؛ بیرون از ترمینال لازم است)، `--ref <ref>` (شاخه، تگ یا شناسهٔ کامل کامیت؛ برای روتر مغازه یک کامیت بررسی‌شده را ثابت کنید)، `--file <tar.gz>` (نصب از فایلی که خودتان روی روتر گذاشته‌اید، بدون شبکه)، `--proxy <url>` (پروکسی curl مثل `socks5h://127.0.0.1:1080` وقتی GitHub مستقیم در دسترس نیست)، `--force` (نصب مجدد).
+
+بازگشت به فایل‌های قبلی: `sh /etc/pwbench/rollback.sh`. updater کد مخزن را با root اجرا می‌کند؛ پس فقط به مخزن خودتان وصلش کنید و روی روتر مغازه به‌جای شاخهٔ متحرک، تگ یا کامیت ثابت (`--ref`) بگذارید. هنوز روی روتر واقعی آزموده نشده (فقط تست mock).
 
 ### اجرای تست‌ها (روی سیستم توسعه)
 ```sh
