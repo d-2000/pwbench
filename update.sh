@@ -32,6 +32,12 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+# Accept y/yes in any case. Terminals and SSH clients may append CR or spaces to the line, so keep letters only.
+is_yes() {
+    _a=$(printf '%s' "$1" | tr -cd 'A-Za-z' | tr 'A-Z' 'a-z')
+    [ "$_a" = y ] || [ "$_a" = yes ]
+}
+
 usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; }
 
 while [ "$#" -gt 0 ]; do
@@ -140,7 +146,11 @@ if [ "$YES" -eq 0 ]; then
     [ -t 0 ] || die "not a terminal: add --yes to install without asking"
     printf 'Install %s now? A running benchmark is stopped, replaced files are backed up. [y/N] ' "$NEW_VERSION"
     read -r answer || answer=n
-    case "$answer" in y|Y|yes|YES) ;; *) say "Cancelled. Nothing was changed."; exit 0 ;; esac
+    is_yes "$answer" || {
+        shown=$(printf '%s' "$answer" | tr -c '[:print:]' '?')
+        say "Cancelled (answer received: '$shown'). Nothing was changed. Use --yes to skip the question."
+        exit 0
+    }
 fi
 
 say "Running the package installer..."

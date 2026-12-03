@@ -152,4 +152,11 @@ grep -q 'UPDATE_AVAILABLE=no' "$T/out15" || bad "same version without commit id 
 unset MOCK_NO_SHA
 ok "when the GitHub API is unreachable the updater still works and compares versions"
 
+# 12. the confirmation answer tolerates CR, spaces and case (a real router rejected a plain "y")
+sed -n '/^is_yes() {/,/^}/p' "$UPD" > "$T/is-yes.sh"; [ -s "$T/is-yes.sh" ] || bad "is_yes not found"
+. "$T/is-yes.sh"
+for a in y Y yes YES Yes " y " "$(printf 'y\r')" "$(printf 'yes\r')" "$(printf '\ty')"; do is_yes "$a" || bad "'$a' should be accepted"; done
+for a in n N no "" " " "$(printf '\r')" yy yep nope "y n"; do ! is_yes "$a" || bad "'$a' should be refused"; done
+ok "the confirmation accepts y/yes with stray CR, spaces or capitals and refuses everything else"
+
 echo "update tests passed: $n"
